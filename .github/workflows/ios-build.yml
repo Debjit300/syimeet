@@ -15,7 +15,7 @@ on:
 jobs:
   build-and-test-ios:
     name: Build & Test iOS on macOS
-    runs-on: macos-15
+    runs-on: macos-14
 
     steps:
       - name: Checkout Repository
