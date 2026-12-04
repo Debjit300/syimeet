@@ -1,0 +1,97 @@
+name: Build & Test iOS App (SyiMeet)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - "ios-native/**"
+      - ".github/workflows/ios-build.yml"
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - "ios-native/**"
+
+jobs:
+  build-and-test-ios:
+    name: Build & Test iOS on macOS
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Show Installed Xcode Version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate SyiMeet.xcodeproj
+        working-directory: ios-native
+        run: xcodegen generate
+
+      - name: Resolve Swift Package Dependencies (LiveKit)
+        working-directory: ios-native
+        run: xcodebuild -resolvePackageDependencies -project SyiMeet.xcodeproj -scheme SyiMeet
+
+      - name: Select Available iPhone Simulator
+        id: sim
+        run: |
+          SIM_UDID=$(xcrun simctl list devices available --json | python3 -c 'import sys, json; data = json.load(sys.stdin); devs = [d["udid"] for _, ds in sorted(data.get("devices", {}).items(), reverse=True) for d in ds if d.get("isAvailable") and "iPhone" in d.get("name", "")]; print(devs[0] if devs else "")')
+          echo "Selected Simulator UDID: $SIM_UDID"
+          test -n "$SIM_UDID"
+          echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build & Run Unit Tests (SyiMeetTests)
+        working-directory: ios-native
+        run: |
+          xcodebuild test \
+            -project SyiMeet.xcodeproj \
+            -scheme SyiMeet \
+            -sdk iphonesimulator \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Build Simulator App Bundle (for Appetize.io / Cloud Emulators)
+        working-directory: ios-native
+        run: |
+          xcodebuild build \
+            -project SyiMeet.xcodeproj \
+            -scheme SyiMeet \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build/SimDerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+          cd build/SimDerivedData/Build/Products/Debug-iphonesimulator
+          zip -r "$GITHUB_WORKSPACE/SyiMeet-Simulator.app.zip" SyiMeet.app
+
+      - name: Build Unsigned Release Device IPA
+        working-directory: ios-native
+        run: |
+          xcodebuild build \
+            -project SyiMeet.xcodeproj \
+            -scheme SyiMeet \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build/DeviceDerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -R build/DeviceDerivedData/Build/Products/Release-iphoneos/SyiMeet.app Payload/
+          zip -r "$GITHUB_WORKSPACE/SyiMeet-Unsigned.ipa" Payload
+
+      - name: Upload iOS Simulator App Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SyiMeet-Simulator-App
+          path: SyiMeet-Simulator.app.zip
+
+      - name: Upload Unsigned Release IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SyiMeet-Unsigned-IPA
+          path: SyiMeet-Unsigned.ipa

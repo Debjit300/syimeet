@@ -1,0 +1,41 @@
+# Secrets & Environment
+.env
+.env.local
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+
+# Node / Web Build
+node_modules/
+dist/
+.waiting_room_cache/
+
+# Android Build & Local State
+android-native/.gradle/
+android-native/build/
+android-native/app/build/
+android-native/local.properties
+*.apk
+*.aab
+
+# iOS Generated Xcode Project & Build Outputs (regenerated via xcodegen)
+ios-native/SyiMeet.xcodeproj/
+ios-native/build/
+ios-native/DerivedData/
+*.xcarchive
+*.ipa
+
+# Temporary / Debug Screenshots & Temp Folders
+tmp_comp/
+tmp_comp2/
+tmp_lk/
+*.png
+!public/*.png
+!src/assets/*.png
+!android-native/**/*.png
+!ios-native/**/*.png
+
+# OS Files
+.DS_Store
+Thumbs.db

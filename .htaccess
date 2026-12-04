@@ -1,0 +1,62 @@
+# ==============================================================================
+# SYIMEET APACHE CONFIGURATION (CWP / XAMPP / CPANEL COMPATIBLE)
+# ==============================================================================
+
+# Prioritize index.php to serve dist build with cache-busting
+DirectoryIndex index.php index.html
+
+# ==============================================================================
+# Clean REST API Rewrites (Exposed for Native Mobile Apps & External Clients)
+# ==============================================================================
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Allow direct access to api/README.md documentation
+    RewriteRule ^api/README\.md$ api/README.md [L]
+
+    # Clean API endpoints
+    RewriteRule ^api/?$ api/index.php [L,QSA]
+    RewriteRule ^api/token/?$ api/token.php [L,QSA]
+    RewriteRule ^api/auth(/.*)?$ api/auth.php [L,QSA]
+    RewriteRule ^api/rooms(/.*)?$ api/rooms.php [L,QSA]
+    RewriteRule ^api/waiting(/.*)?$ api/waiting.php [L,QSA]
+    RewriteRule ^api/moderation(/.*)?$ api/moderation.php [L,QSA]
+</IfModule>
+
+# Prevent direct access to .env, sensitive credentials, source code, and internal architecture docs
+<FilesMatch "(^\.env|\.git|package(-lock)?\.json|server\.js|vite\.config\.js|MASTER_ARCHITECTURE\.md|DATABASE_ARCHITECTURE\.md)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Security & CORS Headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Global CORS exposure for /api/ routes
+    SetEnvIf Request_URI "^/api/" IS_API
+    Header set Access-Control-Allow-Origin "*" env=IS_API
+    Header set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS, PATCH" env=IS_API
+    Header set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With, Origin, Accept, X-API-KEY, X-API-SECRET" env=IS_API
+</IfModule>
+
+# Enable GZIP / Deflate Compression for high performance
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/plain text/html text/xml text/css application/xml application/xhtml+xml application/rss+xml application/javascript application/x-javascript application/json
+</IfModule>
+
+# Cache static hashed assets for 1 year
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType image/svg+xml "access plus 1 month"
+</IfModule>
+
