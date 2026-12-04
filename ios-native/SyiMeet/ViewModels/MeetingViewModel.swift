@@ -53,7 +53,7 @@ final class MeetingViewModel: ObservableObject {
             isMicEnabled: initialMic,
             isCameraEnabled: initialCamera,
             currentAudioRoute: audioRouteManager.currentRoute,
-            availableAudioRoutes: audioRouteManager.availableAudioRoutes
+            availableAudioRoutes: audioRouteManager.availableRoutes
         )
         whiteboardPaths = []
 
@@ -367,7 +367,7 @@ final class MeetingViewModel: ObservableObject {
         Task {
             if let roomToLeave {
                 if uiState.isSharingScreen {
-                    try? await roomToLeave.localParticipant.setScreenShare(enabled: false)
+                    _ = try? await roomToLeave.localParticipant.setScreenShare(enabled: false)
                 }
                 await roomToLeave.disconnect()
             }
