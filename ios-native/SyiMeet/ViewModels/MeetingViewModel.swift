@@ -436,13 +436,13 @@ private final class RoomCoordinator: RoomDelegate, @unchecked Sendable {
         }
     }
 
-    func room(_ room: Room, participantDidJoin participant: RemoteParticipant) {
+    func room(_ room: Room, participantDidConnect participant: RemoteParticipant) {
         Task { @MainActor in
             viewModel?.onParticipantJoined(participant, in: room)
         }
     }
 
-    func room(_ room: Room, participantDidLeave participant: RemoteParticipant) {
+    func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) {
         Task { @MainActor in
             viewModel?.onParticipantLeft(participant, in: room)
         }
